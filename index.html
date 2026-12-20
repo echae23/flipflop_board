@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>사람 플립플롭 활동판</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700;900&family=JetBrains+Mono:wght@500;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#F6F4EE,#10181F);--panel:light-dark(#FDFCF8,#18242F);--line:light-dark(#D9D4C7,#2E4050);--ink:light-dark(#13202B,#EEF1F3);--soft:light-dark(#4A5568,#A9B6C2);--amber:#F2A93B;--amberink:light-dark(#8A5200,#F2A93B);--ok:light-dark(#1E6B45,#6FD3A0);--bad:light-dark(#A32A1E,#FF8A7A)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 'Noto Sans KR',Arial,sans-serif;overflow-x:clip}
+.mono{font-family:'JetBrains Mono','Courier New',monospace}
+.wrap{max-width:1240px;margin:0 auto;padding:24px 20px 48px}
+h1{font-size:clamp(28px,4vw,44px);line-height:1.1;margin:0;font-weight:900}
+h2{font-size:24px;margin:0 0 12px;font-weight:900}
+button{font:inherit;color:inherit;cursor:pointer;border-radius:14px;border:2px solid var(--line);background:var(--panel);min-height:48px;padding:8px 18px;font-weight:700}
+button:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+button:disabled{opacity:.45;cursor:not-allowed}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<style>
+header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:16px;margin-bottom:20px}
+.seq{font-size:clamp(18px,2.4vw,26px);font-weight:700;color:var(--amberink)}
+#status{font-size:15px;color:var(--soft);margin:6px 0 0}
+</style>
+<header>
+<div><h1>사람 플립플롭 활동판</h1><p id="solo" class="hint" hidden style="margin:6px 0 0;font-weight:700;color:var(--amberink)">혼자 테스트 중: A, B, X, 클럭을 한 화면에서 모두 다룹니다. 이 화면의 조작도 같은 방의 기록에 남습니다.</p><p id="status">연결하는 중…</p></div>
+<p class="seq mono">X = 1일 때: 11 → 10 → 01 → 00 → 11</p>
+</header>
+
+<style>
+.room{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:-6px 0 16px;font-size:16px;color:var(--soft)}
+.room input{font:inherit;font-size:16px;width:9em;min-height:44px;padding:6px 10px;border-radius:12px;border:2px solid var(--line);background:var(--panel);color:var(--ink)}
+.room button{min-height:44px;font-size:16px}
+</style>
+<div class="room"><label for="roomCode">수업 방 코드</label><input id="roomCode" maxlength="20" autocomplete="off"><button id="roomGo">이 방으로 이동</button><span>같은 코드를 쓰는 사람끼리만 화면이 연결됩니다.</span></div>
+
+<style>
+.roles{display:flex;flex-wrap:wrap;gap:10px;align-items:center;background:var(--panel);border:2px solid var(--line);border-radius:18px;padding:14px 16px;margin-bottom:22px}
+.roles b{font-size:18px;margin-right:6px}
+.roles button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+</style>
+<div class="roles" role="group" aria-label="내 역할">
+<b>내 역할</b>
+<button data-role="A" aria-pressed="false">A 비트 (학생1)</button>
+<button data-role="B" aria-pressed="false">B 비트 (학생2)</button>
+<button data-role="AB" aria-pressed="false">A·B 둘 다</button>
+<button data-role="X" aria-pressed="false">X와 클럭</button>
+<button data-role="watch" aria-pressed="false">보기만</button>
+<button data-role="all" aria-pressed="false">혼자 테스트 (전체)</button>
+</div>
+
+<style>
+.stage{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+@media(max-width:760px){.stage{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.xcol{grid-column:1/-1}}
+.col{background:var(--panel);border:2px solid var(--line);border-radius:22px;padding:18px;display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center}
+.col.mine{border-color:var(--amber);border-width:4px}
+.lab{font-size:22px;font-weight:900;margin:0}
+.who{font-size:15px;color:var(--soft);margin:-10px 0 0}
+.card{width:min(100%,180px);aspect-ratio:1/1;border-radius:20px;display:grid;place-items:center;font-size:clamp(72px,9vw,120px);font-weight:700;background:var(--ink);color:var(--bg);transition:transform .35s}
+.card.one{background:var(--amber);color:#13202B}
+.card.flip{transform:rotateY(180deg) scale(.96)}
+.res{font-size:19px;font-weight:700;min-height:30px;margin:0}
+.res.wait{color:var(--soft)}.res.done{color:var(--ok)}
+.pick{display:flex;gap:10px;width:100%;justify-content:center}
+.pick button{flex:1;max-width:110px;font-size:34px;min-height:72px}
+.pick button[aria-pressed=true]{background:var(--amber);color:#13202B;border-color:var(--amber)}
+.xcard{background:var(--panel);color:var(--ink);border:4px solid var(--ink)}
+.clock{width:100%;font-size:26px;min-height:78px;background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.hint{font-size:15px;color:var(--soft);margin:0}
+</style>
+<div class="stage">
+<section class="col" id="colA"><p class="lab">A</p><p class="who">앞자리 비트</p>
+<div class="card mono" id="cardA">1</div>
+<p class="res" id="resA"></p>
+<div class="pick" id="pickA" hidden><button data-bit="A" data-v="0" aria-pressed="false">0</button><button data-bit="A" data-v="1" aria-pressed="false">1</button></div>
+</section>
+<section class="col" id="colB"><p class="lab">B</p><p class="who">뒷자리 비트</p>
+<div class="card mono" id="cardB">1</div>
+<p class="res" id="resB"></p>
+<div class="pick" id="pickB" hidden><button data-bit="B" data-v="0" aria-pressed="false">0</button><button data-bit="B" data-v="1" aria-pressed="false">1</button></div>
+</section>
+<section class="col xcol" id="colX"><p class="lab">X</p><p class="who">입력 (1 = 센다, 0 = 멈춘다)</p>
+<div class="card xcard mono" id="cardX">1</div>
+<div class="pick" id="pickX" hidden><button data-x="0" aria-pressed="false">0</button><button data-x="1" aria-pressed="false">1</button></div>
+<button class="clock" id="clock" hidden disabled>클럭!</button>
+<p class="hint" id="clockHint"></p>
+</section>
+</div>
+
+<style>
+.how{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:24px 0}
+@media(max-width:760px){.how{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.how div{background:var(--panel);border:2px solid var(--line);border-radius:16px;padding:14px 16px}
+.how b{display:block;color:var(--amberink);font-size:15px}
+.how p{margin:4px 0 0;font-size:17px}
+</style>
+<div class="how">
+<div><b>1단계</b><p>X 담당이 X를 1 또는 0으로 정한다.</p></div>
+<div><b>2단계</b><p>A·B 담당이 다음 값을 예약한다. 다른 사람에게는 '예약 완료'만 보인다.</p></div>
+<div><b>3단계</b><p>둘 다 예약하면 X 담당이 [클럭!]을 누른다. 예약한 값이 한꺼번에 반영된다.</p></div>
+<div><b>4단계</b><p>기록표에서 정답과 맞는지 확인하고 다음 박자로 넘어간다.</p></div>
+</div>
+
+<style>
+.logbar{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px}
+.logbar h2{margin:0}
+.tools{display:flex;gap:10px;flex-wrap:wrap}
+table{width:100%;border-collapse:collapse;font-size:19px;background:var(--panel);border-radius:16px;overflow:hidden}
+th{background:var(--ink);color:var(--bg);padding:10px 8px;font-size:16px}
+td{padding:10px 8px;text-align:center;border-bottom:2px solid var(--line)}
+td.ok{color:var(--ok);font-weight:700}td.bad{color:var(--bad);font-weight:700}
+#empty{color:var(--soft);padding:16px;text-align:center}
+</style>
+<div class="logbar"><h2>기록표</h2>
+<div class="tools" id="tools" hidden><button id="undo">한 박자 되돌리기</button><button id="reset">처음부터 (AB = 11)</button></div>
+</div>
+<div class="scroll"><table class="stack"><thead><tr><th>박자</th><th>X</th><th>박자 전 AB</th><th>박자 후 AB</th><th>정답 AB</th><th>결과</th></tr></thead><tbody id="log"></tbody></table></div>
+<p id="empty">아직 클럭이 한 번도 오지 않았습니다. 시작 상태는 AB = 11입니다.</p>
+<p class="hint" style="margin-top:14px">박자 후 AB는 학생이 예약한 값입니다. 실제 플립플롭처럼 틀린 값도 그대로 저장되며, 정답과 다르면 '다시 생각' 표시가 붙습니다. 같은 방 코드로 들어온 모든 사람이 같은 기록을 봅니다.</p>
+
+</div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const NEXT={"11":"10","10":"01","01":"00","00":"11"};
+const START={a:1,b:1,x:1,n:0,hist:[]};
+let board={...START}, seats={A:{v:null,ready:false},B:{v:null,ready:false}};
+let role=null, shared=null, prev={a:1,b:1};
+try{role=localStorage.getItem("ff-role")}catch(e){}
+
+/* storage: shared db when available, otherwise this browser only */
+const local={
+  saveBoard(d){board=d;render()},
+  saveSeat(k,d){seats[k]=d;render()}
+};
+let store=local;
+
+function setStatus(t){$("status").textContent=t}
+
+function render(){
+  const ab=""+board.a+board.b;
+  for(const [k,v] of [["A",board.a],["B",board.b]]){
+    const c=$("card"+k);
+    if(c.textContent!==String(v)){c.classList.add("flip");setTimeout(()=>c.classList.remove("flip"),350)}
+    c.textContent=v;c.classList.toggle("one",v===1);
+    const s=seats[k],r=$("res"+k);
+    const mine=role===k||role==="AB"||role==="all";
+    if(s.ready){r.className="res done";r.textContent=mine?"예약: "+s.v+" ✓":"예약 완료 ✓"}
+    else{r.className="res wait";r.textContent="예약 기다리는 중"}
+    $("pick"+k).hidden=!mine;
+    $("col"+k).classList.toggle("mine",mine);
+    $("pick"+k).querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",String(s.ready&&String(s.v)===b.dataset.v)));
+  }
+  $("cardX").textContent=board.x;
+  const isX=role==="X"||role==="all";
+  $("pickX").hidden=!isX;$("clock").hidden=!isX;$("tools").hidden=!isX;
+  $("colX").classList.toggle("mine",isX);$("solo").hidden=role!=="all";
+  $("pickX").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",String(String(board.x)===b.dataset.x)));
+  const both=seats.A.ready&&seats.B.ready;
+  $("clock").disabled=!both;
+  $("clockHint").textContent=both?"A·B 예약이 모두 끝났습니다.":"A와 B가 모두 예약하면 클럭을 누를 수 있습니다.";
+  document.querySelectorAll(".roles button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.role===role)));
+  const rows=board.hist.slice().reverse().map(h=>{
+    const ok=h.next===h.exp;
+    return `<tr><td>${Number(h.n)}</td><td class="mono">${Number(h.x)}</td><td class="mono">${esc(h.prev)}</td><td class="mono">${esc(h.next)}</td><td class="mono">${esc(h.exp)}</td><td class="${ok?"ok":"bad"}">${ok?"맞음 ✓":"다시 생각"}</td></tr>`}).join("");
+  $("log").innerHTML=rows;$("empty").hidden=board.hist.length>0;
+}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+
+document.querySelectorAll(".roles button").forEach(b=>b.addEventListener("click",()=>{
+  role=b.dataset.role;try{localStorage.setItem("ff-role",role)}catch(e){}render()}));
+
+document.querySelectorAll("[data-bit]").forEach(b=>b.addEventListener("click",()=>{
+  const k=b.dataset.bit,v=Number(b.dataset.v),s=seats[k];
+  if(s.ready&&s.v===v)store.saveSeat(k,{v:null,ready:false});
+  else store.saveSeat(k,{v,ready:true});
+}));
+
+document.querySelectorAll("[data-x]").forEach(b=>b.addEventListener("click",()=>{
+  const x=Number(b.dataset.x);if(x===board.x)return;
+  store.saveBoard({...board,x});
+  for(const k of ["A","B"])if(seats[k].ready)store.saveSeat(k,{v:null,ready:false});
+}));
+
+$("clock").addEventListener("click",()=>{
+  if(!(seats.A.ready&&seats.B.ready))return;
+  const pv=""+board.a+board.b, nv=""+seats.A.v+seats.B.v;
+  const exp=board.x===1?NEXT[pv]:pv;
+  const n=board.n+1;
+  const hist=board.hist.concat([{n,x:board.x,prev:pv,next:nv,exp}]).slice(-40);
+  store.saveBoard({a:seats.A.v,b:seats.B.v,x:board.x,n,hist});
+  store.saveSeat("A",{v:null,ready:false});store.saveSeat("B",{v:null,ready:false});
+});
+
+$("undo").addEventListener("click",()=>{
+  const h=board.hist;if(!h.length)return;
+  const last=h[h.length-1];
+  store.saveBoard({a:Number(last.prev[0]),b:Number(last.prev[1]),x:board.x,n:board.n-1,hist:h.slice(0,-1)});
+});
+$("reset").addEventListener("click",()=>{
+  store.saveBoard({...START,x:board.x,hist:[]});
+  store.saveSeat("A",{v:null,ready:false});store.saveSeat("B",{v:null,ready:false});
+});
+
+render();
+
+/* ===== Firebase 설정: 아래 값을 Firebase 콘솔에서 복사해 바꿔 넣으세요 ===== */
+const firebaseConfig = {
+  apiKey: "AIzaSyBwP3YR-RUFuVD_qYlBNlanUuQPPdnRnvA",
+  authDomain: "flipflop-class.firebaseapp.com",
+  databaseURL: "https://flipflop-class-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "flipflop-class",
+  appId: "1:459772887012:web:ab71846ae2e74143b191f1"
+};
+/* ========================================================================== */
+
+const params=new URLSearchParams(location.search);
+const room=(params.get("room")||"class1").replace(/[^A-Za-z0-9_-]/g,"").slice(0,20)||"class1";
+$("roomCode").value=room;
+$("roomGo").addEventListener("click",()=>{
+  const c=$("roomCode").value.replace(/[^A-Za-z0-9_-]/g,"").slice(0,20);
+  if(!c){setStatus("방 코드는 영문, 숫자, - , _ 만 쓸 수 있습니다.");return}
+  location.search="?room="+encodeURIComponent(c);
+});
+
+if(firebaseConfig.databaseURL.startsWith("여기에")){
+  setStatus("Firebase 설정값이 아직 없습니다. 지금은 이 화면에서만 연습할 수 있습니다.");
+}else{
+  const timer=setTimeout(()=>{if(store===local)setStatus("Firebase에 연결되지 않았습니다. 설정값과 데이터베이스 규칙을 확인해 주세요.")},10000);
+  (async()=>{
+    try{
+      const V="10.12.2";
+      const {initializeApp}=await import(`https://www.gstatic.com/firebasejs/${V}/firebase-app.js`);
+      const {getDatabase,ref,set,onValue}=await import(`https://www.gstatic.com/firebasejs/${V}/firebase-database.js`);
+      const db=getDatabase(initializeApp(firebaseConfig));
+      const base="rooms/"+room;
+      const fail=()=>setStatus("저장하지 못했습니다. 데이터베이스 규칙을 확인해 주세요.");
+      store={
+        saveBoard(d){board=d;render();set(ref(db,base+"/board"),d).catch(fail)},
+        saveSeat(k,d){seats[k]=d;render();set(ref(db,base+"/seats/"+k),d).catch(fail)}
+      };
+      onValue(ref(db,base),snap=>{
+        clearTimeout(timer);
+        setStatus("연결됨 · 방 '"+room+"'에 들어온 모든 사람이 같은 상태를 봅니다.");
+        const d=snap.val()||{};
+        const b=d.board;
+        if(b){const h=b.hist?Object.values(b.hist):[];board={a:b.a|0,b:b.b|0,x:b.x|0,n:b.n|0,hist:h}}
+        else board={...START,hist:[]};
+        for(const k of ["A","B"]){const s=d.seats&&d.seats[k];seats[k]=s?{v:s.v===0||s.v===1?s.v:null,ready:!!s.ready}:{v:null,ready:false}}
+        render();
+      },()=>{clearTimeout(timer);setStatus("데이터를 읽지 못했습니다. 데이터베이스 규칙에서 읽기 권한을 확인해 주세요.")});
+    }catch(e){clearTimeout(timer);setStatus("Firebase를 불러오지 못했습니다. 설정값을 확인해 주세요.")}
+  })();
+}
+}
+</script>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+<style>@media(max-width:600px){table{font-size:15px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal}}</style>
+</body>
+</html>
